@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F1E8" />
+  <title>xbloom 配方工坊</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M17 9.5h1.5a2.5 2.5 0 0 1 0 5H16.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M8 3.5c-.9 1.2.9 1.8 0 3M12 3.5c-.9 1.2.9 1.8 0 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>xbloom 配方工坊</h1>
+        <p class="brand-sub">冲煮方案 → xbloom 配方 → 分享链接</p>
+      </div>
+    </div>
+    <div id="account-chip" class="chip" hidden></div>
+  </header>
+
+  <main>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- 账号 -->
+    <section class="card" id="account-card">
+      <div class="card-head">
+        <span class="step">1</span>
+        <h2>xbloom 账号</h2>
+      </div>
+
+      <form id="login-form" class="stack" autocomplete="on">
+        <p class="hint">用你 xbloom App 的邮箱和密码登录一次。配方会直接建在你的账号里，密码不保存，只在本机留一个登录令牌。只用 Apple / Google 登录过、没设过密码的话，先在 App 登录页走一次「忘记密码」。</p>
+        <label class="field">
+          <span>邮箱</span>
+          <input type="email" name="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required />
+        </label>
+        <button type="submit" class="btn primary" id="login-btn">登录</button>
+      </form>
+
+      <div id="account-view" class="stack" hidden>
+        <p class="account-line">已登录 <strong id="account-email"></strong></p>
+        <p class="hint">生成的配方会出现在你的 xbloom App 配方列表里。</p>
+        <button type="button" class="btn ghost" id="logout-btn">退出登录</button>
+      </div>
+    </section>
+
+    <!-- 冲煮方案 -->
+    <section class="card" id="plan-card">
+      <div class="card-head">
+        <span class="step">2</span>
+        <h2>冲煮方案</h2>
+        <div class="head-actions">
+          <button type="button" class="btn tiny" id="example-btn">填入示例</button>
+          <button type="button" class="btn tiny" id="reset-btn">清空</button>
+        </div>
+      </div>
+
+      <div class="stack">
+        <label class="field">
+          <span>配方名称</span>
+          <input type="text" id="f-name" maxlength="40" placeholder="例如：埃塞水洗 · 三段式" />
+        </label>
+
+        <div class="field">
+          <span>卡片配色</span>
+          <div id="f-colors" class="swatches" role="radiogroup" aria-label="卡片配色"></div>
+        </div>
+
+        <div class="field">
+          <span>滤杯</span>
+          <div id="f-cup" class="segmented" role="radiogroup" aria-label="滤杯"></div>
+        </div>
+
+        <div class="row dose-grind">
+          <label class="field">
+            <span>粉量 (g)</span>
+            <input type="number" id="f-dose" inputmode="decimal" step="0.5" min="0" />
+          </label>
+          <div class="field">
+            <span>磨豆机刻度</span>
+            <div class="row tight">
+              <input type="number" id="f-grind" inputmode="decimal" step="1" min="0" />
+              <div id="f-grind-mode" class="segmented" role="radiogroup" aria-label="刻度类型"></div>
+            </div>
+            <em class="sub-hint" id="grind-hint"></em>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <span>注水段</span>
+            <em class="sub-hint" id="pour-count"></em>
+          </div>
+          <div id="pours" class="pours"></div>
+          <button type="button" class="btn dashed" id="add-pour-btn">+ 添加一段</button>
+        </div>
+
+        <div class="field">
+          <label class="switch">
+            <input type="checkbox" id="f-bypass-enabled" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>旁路水 (Bypass)</span>
+          </label>
+          <div class="row" id="bypass-fields" hidden>
+            <label class="field">
+              <span>旁路水量 (ml)</span>
+              <input type="number" id="f-bypass-volume" inputmode="decimal" step="1" min="0" />
+            </label>
+            <label class="field">
+              <span>旁路水温 (℃)</span>
+              <input type="number" id="f-bypass-temp" inputmode="decimal" step="1" min="0" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 预览 -->
+    <section class="card" id="preview-card">
+      <div class="card-head">
+        <span class="step">3</span>
+        <h2>xbloom 配方预览</h2>
+      </div>
+      <div id="preview"></div>
+      <ul id="issues" class="issues"></ul>
+      <button type="button" class="btn primary block" id="create-btn">生成 xbloom 配方并拿分享链接</button>
+    </section>
+
+    <!-- 结果 -->
+    <section class="card result" id="result-card" hidden>
+      <div class="card-head">
+        <span class="step done">✓</span>
+        <h2>配方已生成</h2>
+      </div>
+      <div class="stack">
+        <p class="hint" id="result-note"></p>
+        <div class="field">
+          <span>分享链接</span>
+          <div class="row tight">
+            <input type="text" id="result-link" readonly />
+            <button type="button" class="btn" id="copy-btn">复制</button>
+          </div>
+        </div>
+        <div class="qr-row">
+          <img id="result-qr" alt="分享链接二维码" width="160" height="160" />
+          <div class="stack small">
+            <a class="btn primary" id="open-link" target="_blank" rel="noopener">打开分享页</a>
+            <p class="hint">电脑上打开的话，用手机扫左边的码。配方已经在你的 App 账号里，进去刷新一下就能看到。</p>
+          </div>
+        </div>
+        <ul id="result-warnings" class="issues"></ul>
+      </div>
+    </section>
+
+    <!-- 历史 -->
+    <section class="card" id="history-card" hidden>
+      <div class="card-head">
+        <h2>最近生成</h2>
+        <div class="head-actions">
+          <button type="button" class="btn tiny" id="clear-history-btn">清空记录</button>
+        </div>
+      </div>
+      <ul id="history" class="history"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>仅供个人使用 · 走的是 xbloom App 的私有接口，请低频使用</p>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
