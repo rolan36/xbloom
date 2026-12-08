@@ -4,13 +4,14 @@ import path from 'node:path';
 
 /**
  * 本地文件版存储。之后要上云时换成 KV 实现即可，接口保持不变：
- * getSession / saveSession / clearSession / getClientSecret
+ * getSession / saveSession / clearSession / getClientSecret / getSettings / saveSettings
  */
 export class FileStore {
   constructor(dir) {
     this.dir = dir;
     this.sessionFile = path.join(dir, 'session.json');
     this.deviceFile = path.join(dir, 'device.json');
+    this.settingsFile = path.join(dir, 'settings.json');
   }
 
   async #readJson(file) {
@@ -47,5 +48,14 @@ export class FileStore {
     const clientSecret = crypto.randomUUID();
     await this.#writeJson(this.deviceFile, { clientSecret, createdAt: new Date().toISOString() });
     return clientSecret;
+  }
+
+  /** 模型 API Key 之类的本机设置 */
+  async getSettings() {
+    return (await this.#readJson(this.settingsFile)) ?? {};
+  }
+
+  async saveSettings(settings) {
+    await this.#writeJson(this.settingsFile, settings);
   }
 }

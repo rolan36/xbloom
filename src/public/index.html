@@ -26,30 +26,106 @@
   <main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <!-- 账号 -->
-    <section class="card" id="account-card">
+    <!-- 自动转换 -->
+    <section class="card" id="auto-card">
       <div class="card-head">
         <span class="step">1</span>
-        <h2>xbloom 账号</h2>
+        <h2>自动转换</h2>
+        <div class="head-actions">
+          <button type="button" class="btn tiny" id="settings-toggle" aria-expanded="false">模型设置</button>
+        </div>
       </div>
 
-      <form id="login-form" class="stack" autocomplete="on">
-        <p class="hint">用你 xbloom App 的邮箱和密码登录一次。配方会直接建在你的账号里，密码不保存，只在本机留一个登录令牌。只用 Apple / Google 登录过、没设过密码的话，先在 App 登录页走一次「忘记密码」。</p>
-        <label class="field">
-          <span>邮箱</span>
-          <input type="email" name="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required />
-        </label>
-        <label class="field">
-          <span>密码</span>
-          <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required />
-        </label>
-        <button type="submit" class="btn primary" id="login-btn">登录</button>
-      </form>
+      <div class="stack">
+        <p class="hint">选一个来源，方案会自动填进下面的表单，你确认或微调后再生成。</p>
 
-      <div id="account-view" class="stack" hidden>
-        <p class="account-line">已登录 <strong id="account-email"></strong></p>
-        <p class="hint">生成的配方会出现在你的 xbloom App 配方列表里。</p>
-        <button type="button" class="btn ghost" id="logout-btn">退出登录</button>
+        <!-- 模型设置 -->
+        <div id="settings-box" class="settings" hidden>
+          <div class="stack">
+            <div class="field">
+              <span>接入方式</span>
+              <div id="s-provider" class="segmented wrap" role="radiogroup" aria-label="接入方式"></div>
+              <em class="sub-hint" id="s-endpoint"></em>
+            </div>
+            <label class="field">
+              <span>智谱 API Key</span>
+              <input type="password" id="s-key" placeholder="Coding Plan 的 Key 在 bigmodel.cn/apikey/coding-plan-per 新建" autocomplete="off" />
+            </label>
+            <div class="row">
+              <label class="field">
+                <span>解析模型（图片 / 文字）</span>
+                <input type="text" id="s-vision" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>搜索模型</span>
+                <input type="text" id="s-search" autocomplete="off" />
+              </label>
+            </div>
+            <div class="row tight">
+              <button type="button" class="btn primary" id="s-save">保存设置</button>
+              <button type="button" class="btn" id="s-test">测试连接</button>
+            </div>
+            <div id="s-result" class="test-result" hidden></div>
+            <p class="hint">Key 只存在这台电脑的 <code>.data/settings.json</code> 里，不会回传给浏览器。Coding Plan 的 Key 和标准 API 的 Key 不通用，换了接入方式要换对应的 Key。</p>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="方案来源">
+          <button type="button" role="tab" data-tab="library" aria-selected="true">方案库</button>
+          <button type="button" role="tab" data-tab="photo" aria-selected="false">拍照 / 图片</button>
+          <button type="button" role="tab" data-tab="text" aria-selected="false">粘贴文字</button>
+          <button type="button" role="tab" data-tab="search" aria-selected="false">联网搜索</button>
+        </div>
+
+        <div class="tab-panel" data-panel="library">
+          <div id="templates" class="templates"></div>
+        </div>
+
+        <div class="tab-panel" data-panel="photo" hidden>
+          <div class="stack">
+            <label class="upload" id="photo-label">
+              <input type="file" id="photo-input" accept="image/jpeg,image/png" capture="environment" />
+              <span class="upload-title">拍照或从相册选图</span>
+              <span class="upload-sub">支持 JPG / PNG，豆商的冲煮卡片、截图都行</span>
+            </label>
+            <img id="photo-preview" class="photo-preview" alt="已选择的图片" hidden />
+            <label class="field">
+              <span>补充说明（可选）</span>
+              <input type="text" id="photo-hint" maxlength="100" placeholder="例如：这是浅烘埃塞，粉量 15g" />
+            </label>
+            <button type="button" class="btn primary" id="photo-btn" disabled>识别并填入</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="text" hidden>
+          <div class="stack">
+            <label class="field">
+              <span>把冲煮建议整段贴进来</span>
+              <textarea id="text-input" rows="7" placeholder="例如：15g 粉，1:15，水温 92℃，C40 刻度 20。闷蒸 30g 水 30 秒，然后注水至 150g，再注至 225g。"></textarea>
+            </label>
+            <button type="button" class="btn primary" id="text-btn">解析并填入</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="search" hidden>
+          <div class="stack">
+            <label class="field">
+              <span>搜什么</span>
+              <input type="text" id="search-input" maxlength="100" placeholder="例如：埃塞 水洗 浅烘 一刀流" />
+            </label>
+            <button type="button" class="btn primary" id="search-btn">联网搜索并解析</button>
+            <p class="hint">会联网找豆商或咖啡媒体给的参数，解析后把来源链接列出来。</p>
+          </div>
+        </div>
+
+        <div id="parse-result" class="parse-result" hidden>
+          <div class="parse-head">
+            <strong id="parse-title">已填入下面的表单</strong>
+            <span id="parse-confidence" class="badge"></span>
+          </div>
+          <ul id="parse-notes" class="issues"></ul>
+          <ul id="parse-sources" class="sources"></ul>
+        </div>
       </div>
     </section>
 
@@ -85,14 +161,20 @@
             <span>粉量 (g)</span>
             <input type="number" id="f-dose" inputmode="decimal" step="0.5" min="0" />
           </label>
-          <div class="field">
-            <span>磨豆机刻度</span>
-            <div class="row tight">
-              <input type="number" id="f-grind" inputmode="decimal" step="1" min="0" />
-              <div id="f-grind-mode" class="segmented" role="radiogroup" aria-label="刻度类型"></div>
-            </div>
-            <em class="sub-hint" id="grind-hint"></em>
+          <label class="field">
+            <span>粉水比 1 :</span>
+            <input type="number" id="f-ratio" inputmode="decimal" step="0.5" min="0" />
+            <em class="sub-hint" id="water-hint"></em>
+          </label>
+        </div>
+
+        <div class="field">
+          <span>磨豆机刻度</span>
+          <div class="row tight">
+            <input type="number" id="f-grind" inputmode="decimal" step="1" min="0" />
+            <div id="f-grind-mode" class="segmented" role="radiogroup" aria-label="刻度类型"></div>
           </div>
+          <em class="sub-hint" id="grind-hint"></em>
         </div>
 
         <div class="field">
@@ -101,6 +183,13 @@
             <em class="sub-hint" id="pour-count"></em>
           </div>
           <div id="pours" class="pours"></div>
+          <div id="ratio-warning" class="ratio-warning" hidden>
+            <p id="ratio-warning-text"></p>
+            <div class="row tight">
+              <button type="button" class="btn tiny" id="fix-rescale"></button>
+              <button type="button" class="btn tiny" id="fix-adopt"></button>
+            </div>
+          </div>
           <button type="button" class="btn dashed" id="add-pour-btn">+ 添加一段</button>
         </div>
 
@@ -121,6 +210,32 @@
             </label>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- 账号：生成时才需要，所以放在预览前面 -->
+    <section class="card" id="account-card">
+      <div class="card-head">
+        <h2>xbloom 账号</h2>
+      </div>
+
+      <form id="login-form" class="stack" autocomplete="on">
+        <p class="hint">用你 xbloom App 的邮箱和密码登录一次。配方会直接建在你的账号里，密码不保存，只在本机留一个登录令牌。只用 Apple / Google 登录过、没设过密码的话，先在 App 登录页走一次「忘记密码」。</p>
+        <label class="field">
+          <span>邮箱</span>
+          <input type="email" name="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required />
+        </label>
+        <button type="submit" class="btn primary" id="login-btn">登录</button>
+      </form>
+
+      <div id="account-view" class="stack" hidden>
+        <p class="account-line">已登录 <strong id="account-email"></strong></p>
+        <p class="hint">生成的配方会出现在你的 xbloom App 配方列表里。</p>
+        <button type="button" class="btn ghost" id="logout-btn">退出登录</button>
       </div>
     </section>
 
