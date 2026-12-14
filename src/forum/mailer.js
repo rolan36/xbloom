@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 
 /**
  * 登录验证码怎么发出去。
@@ -18,7 +19,10 @@ export class ConsoleMailer {
   async sendCode({ email, code, minutes }) {
     const line = `[${new Date().toISOString()}] 登录验证码 ${email}: ${code}（${minutes} 分钟内有效）`;
     console.log(`\n  ✉️  ${line}\n`);
-    if (this.logFile) await fs.appendFile(this.logFile, `${line}\n`).catch(() => {});
+    if (this.logFile) {
+      await fs.mkdir(path.dirname(this.logFile), { recursive: true }).catch(() => {});
+      await fs.appendFile(this.logFile, `${line}\n`).catch(() => {});
+    }
   }
 }
 

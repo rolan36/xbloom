@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
+import { openDatabase } from '../src/forum/db.js';
 import { RateLimiter } from '../src/forum/rate-limit.js';
 import { startTestApp } from './helpers.js';
 
@@ -164,4 +168,16 @@ test('静态文件不能跳出 public 目录；没有扩展名的路径回落到
 
   const missing = await fetch(`${app.base}/js/nope.js`);
   assert.equal(missing.status, 404);
+});
+
+test('数据库父目录不存在时自动创建', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'xbloom-db-test-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+
+  const dbPath = path.join(dir, 'nested', '.data', 'forum.db');
+  const db = await openDatabase(dbPath);
+  t.after(() => db.close());
+
+  const version = db.prepare('PRAGMA user_version').get().user_version;
+  assert.equal(version, 1);
 });

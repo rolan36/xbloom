@@ -1,3 +1,6 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
 /**
  * 论坛的 SQLite 存储。用 Node 自带的 node:sqlite，不引入原生依赖，
  * 库文件就是普通的 SQLite 文件，以后想搬到 Postgres 也只需要换这一层。
@@ -110,6 +113,10 @@ export async function openDatabase(file) {
     sqlite = await import('node:sqlite');
   } catch {
     throw new Error('论坛需要 Node 22.5 以上（内置 node:sqlite）。当前版本是 ' + process.version + '，请升级 Node 后重试。');
+  }
+
+  if (file && file !== ':memory:' && !String(file).startsWith('file:')) {
+    await fs.mkdir(path.dirname(file), { recursive: true });
   }
 
   const db = new sqlite.DatabaseSync(file);
