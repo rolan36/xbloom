@@ -29,6 +29,49 @@ function normalizeTemperature(value) {
 const patternLabel = (id) => PATTERNS.find((p) => p.id === id)?.label ?? '螺旋注水';
 
 /**
+ * 只保留已知的字段、限制长度，数值统一转成字符串（和表单里的值一样）。
+ * 存进论坛数据库、或者转发给 xbloom 之前都先过这一遍。
+ */
+export function sanitizePlan(input) {
+  const plan = input && typeof input === 'object' ? input : {};
+  const bypass = plan.bypass && typeof plan.bypass === 'object' ? plan.bypass : {};
+  const text = (value, max) => String(value ?? '').slice(0, max);
+  const numeric = (value) => {
+    const n = toNumber(value);
+    return n === null ? '' : String(n);
+  };
+
+  return {
+    name: text(plan.name, 40).trim(),
+    color: text(plan.color, 16),
+    cupType: plan.cupType === 'omni' || plan.cupType === 2 ? 'omni' : 'other',
+    dose: numeric(plan.dose),
+    ratio: numeric(plan.ratio),
+    grindMode: plan.grindMode === 'xbloom' ? 'xbloom' : 'c40',
+    grind: numeric(plan.grind),
+    bypass: {
+      enabled: Boolean(bypass.enabled),
+      volume: numeric(bypass.volume),
+      temperature: numeric(bypass.temperature),
+    },
+    pours: (Array.isArray(plan.pours) ? plan.pours : []).slice(0, LIMITS.maxPours).map((raw) => {
+      const pour = raw && typeof raw === 'object' ? raw : {};
+      return {
+        name: text(pour.name, 20),
+        mode: pour.mode === 'to' ? 'to' : 'add',
+        water: numeric(pour.water),
+        flowRate: numeric(pour.flowRate),
+        temperature: numeric(pour.temperature),
+        pattern: text(pour.pattern, 4),
+        pausing: numeric(pour.pausing),
+        vibrateBefore: Boolean(pour.vibrateBefore),
+        vibrateAfter: Boolean(pour.vibrateAfter),
+      };
+    }),
+  };
+}
+
+/**
  * 把「冲煮方案」规范化成 xbloom 配方。
  * 返回 { errors, warnings, recipe, preview }：errors 非空时不能提交。
  */

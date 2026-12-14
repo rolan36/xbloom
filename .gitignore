@@ -3,3 +3,6 @@ node_modules/
 *.log
 .DS_Store
 .gstack/
+graphify-out/
+repomix-output.md
+

@@ -5,11 +5,12 @@
   "type": "module",
   "description": "把冲煮方案一键转成 xbloom 配方并生成分享链接",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.5"
   },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
     "qrcode": "^1.5.4"

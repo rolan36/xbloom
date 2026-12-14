@@ -4,294 +4,311 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#F6F1E8" />
-  <title>xbloom 配方工坊</title>
+  <meta name="referrer" content="same-origin" />
+  <title>xbloom 冲煮社区</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
+    <a class="brand" href="/">
       <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 8h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
         <path d="M17 9.5h1.5a2.5 2.5 0 0 1 0 5H16.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         <path d="M8 3.5c-.9 1.2.9 1.8 0 3M12 3.5c-.9 1.2.9 1.8 0 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
       </svg>
       <div>
-        <h1>xbloom 配方工坊</h1>
-        <p class="brand-sub">冲煮方案 → xbloom 配方 → 分享链接</p>
+        <h1>xbloom 冲煮社区</h1>
+        <p class="brand-sub">分享你的冲煮方案</p>
       </div>
-    </div>
-    <div id="account-chip" class="chip" hidden></div>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="/" data-nav="/">广场</a>
+      <a href="/new" data-nav="/new">发布配方</a>
+      <a href="/admin" data-nav="/admin" id="nav-admin" hidden>审核</a>
+      <a href="/account" data-nav="/account" id="nav-account">登录</a>
+    </nav>
   </header>
 
   <main>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
-    <!-- 自动转换 -->
-    <section class="card" id="auto-card">
-      <div class="card-head">
-        <span class="step">1</span>
-        <h2>自动转换</h2>
-        <div class="head-actions">
-          <button type="button" class="btn tiny" id="settings-toggle" aria-expanded="false">模型设置</button>
-        </div>
-      </div>
-
-      <div class="stack">
-        <p class="hint">选一个来源，方案会自动填进下面的表单，你确认或微调后再生成。</p>
-
-        <!-- 模型设置 -->
-        <div id="settings-box" class="settings" hidden>
-          <div class="stack">
-            <div class="field">
-              <span>接入方式</span>
-              <div id="s-provider" class="segmented wrap" role="radiogroup" aria-label="接入方式"></div>
-              <em class="sub-hint" id="s-endpoint"></em>
-            </div>
-            <label class="field">
-              <span>智谱 API Key</span>
-              <input type="password" id="s-key" placeholder="Coding Plan 的 Key 在 bigmodel.cn/apikey/coding-plan-per 新建" autocomplete="off" />
-            </label>
-            <div class="row">
-              <label class="field">
-                <span>解析模型（图片 / 文字）</span>
-                <input type="text" id="s-vision" autocomplete="off" />
-              </label>
-              <label class="field">
-                <span>搜索模型</span>
-                <input type="text" id="s-search" autocomplete="off" />
-              </label>
-            </div>
-            <div class="row tight">
-              <button type="button" class="btn primary" id="s-save">保存设置</button>
-              <button type="button" class="btn" id="s-test">测试连接</button>
-            </div>
-            <div id="s-result" class="test-result" hidden></div>
-            <p class="hint">Key 只存在这台电脑的 <code>.data/settings.json</code> 里，不会回传给浏览器。Coding Plan 的 Key 和标准 API 的 Key 不通用，换了接入方式要换对应的 Key。</p>
-          </div>
-        </div>
-
-        <div class="tabs" role="tablist" aria-label="方案来源">
-          <button type="button" role="tab" data-tab="library" aria-selected="true">方案库</button>
-          <button type="button" role="tab" data-tab="photo" aria-selected="false">拍照 / 图片</button>
-          <button type="button" role="tab" data-tab="text" aria-selected="false">粘贴文字</button>
-          <button type="button" role="tab" data-tab="search" aria-selected="false">联网搜索</button>
-        </div>
-
-        <div class="tab-panel" data-panel="library">
-          <div id="templates" class="templates"></div>
-        </div>
-
-        <div class="tab-panel" data-panel="photo" hidden>
-          <div class="stack">
-            <label class="upload" id="photo-label">
-              <input type="file" id="photo-input" accept="image/jpeg,image/png" capture="environment" />
-              <span class="upload-title">拍照或从相册选图</span>
-              <span class="upload-sub">支持 JPG / PNG，豆商的冲煮卡片、截图都行</span>
-            </label>
-            <img id="photo-preview" class="photo-preview" alt="已选择的图片" hidden />
-            <label class="field">
-              <span>补充说明（可选）</span>
-              <input type="text" id="photo-hint" maxlength="100" placeholder="例如：这是浅烘埃塞，粉量 15g" />
-            </label>
-            <button type="button" class="btn primary" id="photo-btn" disabled>识别并填入</button>
-          </div>
-        </div>
-
-        <div class="tab-panel" data-panel="text" hidden>
-          <div class="stack">
-            <label class="field">
-              <span>把冲煮建议整段贴进来</span>
-              <textarea id="text-input" rows="7" placeholder="例如：15g 粉，1:15，水温 92℃，C40 刻度 20。闷蒸 30g 水 30 秒，然后注水至 150g，再注至 225g。"></textarea>
-            </label>
-            <button type="button" class="btn primary" id="text-btn">解析并填入</button>
-          </div>
-        </div>
-
-        <div class="tab-panel" data-panel="search" hidden>
-          <div class="stack">
-            <label class="field">
-              <span>搜什么</span>
-              <input type="text" id="search-input" maxlength="100" placeholder="例如：埃塞 水洗 浅烘 一刀流" />
-            </label>
-            <button type="button" class="btn primary" id="search-btn">联网搜索并解析</button>
-            <p class="hint">会联网找豆商或咖啡媒体给的参数，解析后把来源链接列出来。</p>
-          </div>
-        </div>
-
-        <div id="parse-result" class="parse-result" hidden>
-          <div class="parse-head">
-            <strong id="parse-title">已填入下面的表单</strong>
-            <span id="parse-confidence" class="badge"></span>
-          </div>
-          <ul id="parse-notes" class="issues"></ul>
-          <ul id="parse-sources" class="sources"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- 冲煮方案 -->
-    <section class="card" id="plan-card">
-      <div class="card-head">
-        <span class="step">2</span>
-        <h2>冲煮方案</h2>
-        <div class="head-actions">
-          <button type="button" class="btn tiny" id="example-btn">填入示例</button>
-          <button type="button" class="btn tiny" id="reset-btn">清空</button>
-        </div>
-      </div>
-
-      <div class="stack">
-        <label class="field">
-          <span>配方名称</span>
-          <input type="text" id="f-name" maxlength="40" placeholder="例如：埃塞水洗 · 三段式" />
-        </label>
-
-        <div class="field">
-          <span>卡片配色</span>
-          <div id="f-colors" class="swatches" role="radiogroup" aria-label="卡片配色"></div>
-        </div>
-
-        <div class="field">
-          <span>滤杯</span>
-          <div id="f-cup" class="segmented" role="radiogroup" aria-label="滤杯"></div>
-        </div>
-
-        <div class="row dose-grind">
-          <label class="field">
-            <span>粉量 (g)</span>
-            <input type="number" id="f-dose" inputmode="decimal" step="0.5" min="0" />
-          </label>
-          <label class="field">
-            <span>粉水比 1 :</span>
-            <input type="number" id="f-ratio" inputmode="decimal" step="0.5" min="0" />
-            <em class="sub-hint" id="water-hint"></em>
-          </label>
-        </div>
-
-        <div class="field">
-          <span>磨豆机刻度</span>
-          <div class="row tight">
-            <input type="number" id="f-grind" inputmode="decimal" step="1" min="0" />
-            <div id="f-grind-mode" class="segmented" role="radiogroup" aria-label="刻度类型"></div>
-          </div>
-          <em class="sub-hint" id="grind-hint"></em>
-        </div>
-
-        <div class="field">
-          <div class="field-head">
-            <span>注水段</span>
-            <em class="sub-hint" id="pour-count"></em>
-          </div>
-          <div id="pours" class="pours"></div>
-          <div id="ratio-warning" class="ratio-warning" hidden>
-            <p id="ratio-warning-text"></p>
-            <div class="row tight">
-              <button type="button" class="btn tiny" id="fix-rescale"></button>
-              <button type="button" class="btn tiny" id="fix-adopt"></button>
-            </div>
-          </div>
-          <button type="button" class="btn dashed" id="add-pour-btn">+ 添加一段</button>
-        </div>
-
-        <div class="field">
-          <label class="switch">
-            <input type="checkbox" id="f-bypass-enabled" />
-            <span class="switch-track" aria-hidden="true"></span>
-            <span>旁路水 (Bypass)</span>
-          </label>
-          <div class="row" id="bypass-fields" hidden>
-            <label class="field">
-              <span>旁路水量 (ml)</span>
-              <input type="number" id="f-bypass-volume" inputmode="decimal" step="1" min="0" />
-            </label>
-            <label class="field">
-              <span>旁路水温 (℃)</span>
-              <input type="number" id="f-bypass-temp" inputmode="decimal" step="1" min="0" />
-            </label>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 账号：生成时才需要，所以放在预览前面 -->
-    <section class="card" id="account-card">
-      <div class="card-head">
-        <h2>xbloom 账号</h2>
-      </div>
-
-      <form id="login-form" class="stack" autocomplete="on">
-        <p class="hint">用你 xbloom App 的邮箱和密码登录一次。配方会直接建在你的账号里，密码不保存，只在本机留一个登录令牌。只用 Apple / Google 登录过、没设过密码的话，先在 App 登录页走一次「忘记密码」。</p>
-        <label class="field">
-          <span>邮箱</span>
-          <input type="email" name="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required />
-        </label>
-        <label class="field">
-          <span>密码</span>
-          <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required />
-        </label>
-        <button type="submit" class="btn primary" id="login-btn">登录</button>
-      </form>
-
-      <div id="account-view" class="stack" hidden>
-        <p class="account-line">已登录 <strong id="account-email"></strong></p>
-        <p class="hint">生成的配方会出现在你的 xbloom App 配方列表里。</p>
-        <button type="button" class="btn ghost" id="logout-btn">退出登录</button>
-      </div>
-    </section>
-
-    <!-- 预览 -->
-    <section class="card" id="preview-card">
-      <div class="card-head">
-        <span class="step">3</span>
-        <h2>xbloom 配方预览</h2>
-      </div>
-      <div id="preview"></div>
-      <ul id="issues" class="issues"></ul>
-      <button type="button" class="btn primary block" id="create-btn">生成 xbloom 配方并拿分享链接</button>
-    </section>
-
-    <!-- 结果 -->
-    <section class="card result" id="result-card" hidden>
-      <div class="card-head">
-        <span class="step done">✓</span>
-        <h2>配方已生成</h2>
-      </div>
-      <div class="stack">
-        <p class="hint" id="result-note"></p>
-        <div class="field">
-          <span>分享链接</span>
-          <div class="row tight">
-            <input type="text" id="result-link" readonly />
-            <button type="button" class="btn" id="copy-btn">复制</button>
-          </div>
-        </div>
-        <div class="qr-row">
-          <img id="result-qr" alt="分享链接二维码" width="160" height="160" />
-          <div class="stack small">
-            <a class="btn primary" id="open-link" target="_blank" rel="noopener">打开分享页</a>
-            <p class="hint">电脑上打开的话，用手机扫左边的码。配方已经在你的 App 账号里，进去刷新一下就能看到。</p>
-          </div>
-        </div>
-        <ul id="result-warnings" class="issues"></ul>
-      </div>
-    </section>
-
-    <!-- 历史 -->
-    <section class="card" id="history-card" hidden>
-      <div class="card-head">
-        <h2>最近生成</h2>
-        <div class="head-actions">
-          <button type="button" class="btn tiny" id="clear-history-btn">清空记录</button>
-        </div>
-      </div>
-      <ul id="history" class="history"></ul>
-    </section>
+    <div id="view"></div>
   </main>
 
   <footer class="foot">
-    <p>仅供个人使用 · 走的是 xbloom App 的私有接口，请低频使用</p>
+    <p>xbloom 冲煮社区 · 配方导入走的是 xbloom App 的私有接口，请低频使用</p>
   </footer>
 
-  <script type="module" src="/app.js"></script>
+  <dialog id="import-dialog" class="dialog" aria-labelledby="import-dialog-title"></dialog>
+  <dialog id="report-dialog" class="dialog" aria-labelledby="report-dialog-title"></dialog>
+
+  <!-- 发布 / 编辑配方页：克隆进 #view 后由 js/pages/compose.js 接管 -->
+  <template id="tpl-compose">
+    <div class="compose">
+      <h2 class="page-title" id="compose-title">发布配方</h2>
+      <p class="hint" id="compose-hint">填好方案和豆子信息就能发出来；别人一键就能导入到自己的 xbloom。</p>
+
+      <!-- 自动转换 -->
+      <section class="card" id="auto-card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <h2>自动转换</h2>
+          <div class="head-actions">
+            <button type="button" class="btn tiny" id="settings-toggle" aria-expanded="false" hidden>模型设置</button>
+          </div>
+        </div>
+
+        <div class="stack">
+          <p class="hint">选一个来源，方案会自动填进下面的表单，你确认或微调后再发布。</p>
+
+          <!-- 模型设置（只有管理员看得到） -->
+          <div id="settings-box" class="settings" hidden>
+            <div class="stack">
+              <div class="field">
+                <span>接入方式</span>
+                <div id="s-provider" class="segmented wrap" role="radiogroup" aria-label="接入方式"></div>
+                <em class="sub-hint" id="s-endpoint"></em>
+              </div>
+              <label class="field">
+                <span>智谱 API Key</span>
+                <input type="password" id="s-key" placeholder="Coding Plan 的 Key 在 bigmodel.cn/apikey/coding-plan-per 新建" autocomplete="off" />
+              </label>
+              <div class="row">
+                <label class="field">
+                  <span>解析模型（图片 / 文字）</span>
+                  <input type="text" id="s-vision" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span>搜索模型</span>
+                  <input type="text" id="s-search" autocomplete="off" />
+                </label>
+              </div>
+              <div class="row tight">
+                <button type="button" class="btn primary" id="s-save">保存设置</button>
+                <button type="button" class="btn" id="s-test">测试连接</button>
+              </div>
+              <div id="s-result" class="test-result" hidden></div>
+              <p class="hint">Key 只存在服务器的 <code>.data/settings.json</code> 里，不会回传给浏览器。登录用户共用这把 Key 的额度，所以解析有频率限制。</p>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="方案来源">
+            <button type="button" role="tab" data-tab="library" aria-selected="true">方案库</button>
+            <button type="button" role="tab" data-tab="photo" aria-selected="false">拍照 / 图片</button>
+            <button type="button" role="tab" data-tab="text" aria-selected="false">粘贴文字</button>
+            <button type="button" role="tab" data-tab="search" aria-selected="false">联网搜索</button>
+          </div>
+
+          <div class="tab-panel" data-panel="library">
+            <div id="templates" class="templates"></div>
+          </div>
+
+          <div class="tab-panel" data-panel="photo" hidden>
+            <div class="stack">
+              <label class="upload" id="photo-label">
+                <input type="file" id="photo-input" accept="image/jpeg,image/png" capture="environment" />
+                <span class="upload-title">拍照或从相册选图</span>
+                <span class="upload-sub">支持 JPG / PNG，豆商的冲煮卡片、截图都行</span>
+              </label>
+              <img id="photo-preview" class="photo-preview" alt="已选择的图片" hidden />
+              <label class="field">
+                <span>补充说明（可选）</span>
+                <input type="text" id="photo-hint" maxlength="100" placeholder="例如：这是浅烘埃塞，粉量 15g" />
+              </label>
+              <button type="button" class="btn primary" id="photo-btn" disabled>识别并填入</button>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="text" hidden>
+            <div class="stack">
+              <label class="field">
+                <span>把冲煮建议整段贴进来</span>
+                <textarea id="text-input" rows="7" placeholder="例如：15g 粉，1:15，水温 92℃，C40 刻度 20。闷蒸 30g 水 30 秒，然后注水至 150g，再注至 225g。"></textarea>
+              </label>
+              <button type="button" class="btn primary" id="text-btn">解析并填入</button>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="search" hidden>
+            <div class="stack">
+              <label class="field">
+                <span>搜什么</span>
+                <input type="text" id="search-input" maxlength="100" placeholder="例如：埃塞 水洗 浅烘 一刀流" />
+              </label>
+              <button type="button" class="btn primary" id="search-btn">联网搜索并解析</button>
+              <p class="hint">会联网找豆商或咖啡媒体给的参数，解析后把来源链接列出来。</p>
+            </div>
+          </div>
+
+          <p class="hint ai-off" id="ai-off" hidden>站长还没配置模型，拍照 / 文字 / 联网解析暂时用不了；方案库和手动填表不受影响。</p>
+
+          <div id="parse-result" class="parse-result" hidden>
+            <div class="parse-head">
+              <strong id="parse-title">已填入下面的表单</strong>
+              <span id="parse-confidence" class="badge"></span>
+            </div>
+            <ul id="parse-notes" class="issues"></ul>
+            <ul id="parse-sources" class="sources"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 冲煮方案 -->
+      <section class="card" id="plan-card">
+        <div class="card-head">
+          <span class="step">2</span>
+          <h2>冲煮方案</h2>
+          <div class="head-actions">
+            <button type="button" class="btn tiny" id="example-btn">填入示例</button>
+            <button type="button" class="btn tiny" id="reset-btn">清空</button>
+          </div>
+        </div>
+
+        <div class="stack">
+          <label class="field">
+            <span>配方名称</span>
+            <input type="text" id="f-name" maxlength="40" placeholder="例如：埃塞水洗 · 三段式" />
+          </label>
+
+          <div class="field">
+            <span>卡片配色</span>
+            <div id="f-colors" class="swatches" role="radiogroup" aria-label="卡片配色"></div>
+          </div>
+
+          <div class="field">
+            <span>滤杯</span>
+            <div id="f-cup" class="segmented" role="radiogroup" aria-label="滤杯"></div>
+          </div>
+
+          <div class="row dose-grind">
+            <label class="field">
+              <span>粉量 (g)</span>
+              <input type="number" id="f-dose" inputmode="decimal" step="0.5" min="0" />
+            </label>
+            <label class="field">
+              <span>粉水比 1 :</span>
+              <input type="number" id="f-ratio" inputmode="decimal" step="0.5" min="0" />
+              <em class="sub-hint" id="water-hint"></em>
+            </label>
+          </div>
+
+          <div class="field">
+            <span>磨豆机刻度</span>
+            <div class="row tight">
+              <input type="number" id="f-grind" inputmode="decimal" step="1" min="0" />
+              <div id="f-grind-mode" class="segmented" role="radiogroup" aria-label="刻度类型"></div>
+            </div>
+            <em class="sub-hint" id="grind-hint"></em>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span>注水段</span>
+              <em class="sub-hint" id="pour-count"></em>
+            </div>
+            <div id="pours" class="pours"></div>
+            <div id="ratio-warning" class="ratio-warning" hidden>
+              <p id="ratio-warning-text"></p>
+              <div class="row tight">
+                <button type="button" class="btn tiny" id="fix-rescale"></button>
+                <button type="button" class="btn tiny" id="fix-adopt"></button>
+              </div>
+            </div>
+            <button type="button" class="btn dashed" id="add-pour-btn">+ 添加一段</button>
+          </div>
+
+          <div class="field">
+            <label class="switch">
+              <input type="checkbox" id="f-bypass-enabled" />
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>旁路水 (Bypass)</span>
+            </label>
+            <div class="row" id="bypass-fields" hidden>
+              <label class="field">
+                <span>旁路水量 (ml)</span>
+                <input type="number" id="f-bypass-volume" inputmode="decimal" step="1" min="0" />
+              </label>
+              <label class="field">
+                <span>旁路水温 (℃)</span>
+                <input type="number" id="f-bypass-temp" inputmode="decimal" step="1" min="0" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 豆子与笔记 -->
+      <section class="card" id="bean-card">
+        <div class="card-head">
+          <span class="step">3</span>
+          <h2>豆子与笔记</h2>
+        </div>
+
+        <div class="stack">
+          <div class="row">
+            <label class="field">
+              <span>豆子</span>
+              <input type="text" id="b-name" maxlength="40" placeholder="例如：耶加雪菲 果丁丁" />
+            </label>
+            <label class="field">
+              <span>烘焙商</span>
+              <input type="text" id="b-roaster" maxlength="40" placeholder="例如：明谦" />
+            </label>
+          </div>
+
+          <div class="row">
+            <label class="field">
+              <span>产地</span>
+              <input type="text" id="b-origin" maxlength="40" placeholder="例如：埃塞俄比亚" />
+            </label>
+            <label class="field">
+              <span>处理法</span>
+              <select id="b-process"></select>
+            </label>
+          </div>
+
+          <div class="row">
+            <label class="field">
+              <span>烘焙度</span>
+              <select id="b-roast"></select>
+            </label>
+            <label class="field">
+              <span>冲煮方法</span>
+              <select id="b-method"></select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>标签（可选，逗号或空格分隔，最多 5 个）</span>
+            <input type="text" id="b-tags" placeholder="例如：浅烘 高温 冰手冲" />
+          </label>
+
+          <label class="field">
+            <span>冲煮笔记（可选）</span>
+            <textarea id="b-notes" rows="5" maxlength="2000" placeholder="磨豆机的实际刻度、注水节奏、喝起来怎么样、踩过什么坑……"></textarea>
+          </label>
+
+          <label class="field">
+            <span>xbloom 官方分享链接（可选）</span>
+            <input type="url" id="b-share" maxlength="300" placeholder="https://share-h5.xbloomcoffee.cn/?id=..." />
+            <em class="sub-hint">自己导入一次就会自动填上，不用手抄。</em>
+          </label>
+        </div>
+      </section>
+
+      <!-- 预览 + 发布 -->
+      <section class="card" id="preview-card">
+        <div class="card-head">
+          <span class="step">4</span>
+          <h2>xbloom 里的样子</h2>
+        </div>
+        <div id="preview"></div>
+        <ul id="issues" class="issues"></ul>
+        <button type="button" class="btn primary block" id="publish-btn">发布到社区</button>
+        <button type="button" class="btn ghost block" id="import-only-btn">只导入到我的 xbloom（不发布）</button>
+      </section>
+    </div>
+  </template>
+
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>
